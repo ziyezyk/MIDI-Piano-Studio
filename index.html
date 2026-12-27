@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIDI Piano Studio — 钢琴卷帘 MIDI 编辑器</title>
+<meta name="description" content="MIDI Piano Studio 是一款 Windows 单文件钢琴卷帘 MIDI 编辑器：导入 MIDI、对着 MP3 扒谱、十色调色板、录制、一键全屏演奏，全程离线。">
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<style>
+  :root{
+    --bg:#0b0e14;
+    --bg-soft:#0f141d;
+    --panel:#131926;
+    --panel-2:#18202f;
+    --line:rgba(255,255,255,.09);
+    --line-soft:rgba(255,255,255,.05);
+    --text:#e9eef7;
+    --muted:#93a1b7;
+    --muted-2:#6f7d93;
+    --accent:#4a9eff;
+    --accent-2:#7ad8ff;
+    --accent-3:#9b8cff;
+    --ok:#43d6a5;
+    --radius:18px;
+    --maxw:1180px;
+    --font:"Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;overflow-x:clip}
+  body{
+    margin:0;font-family:var(--font);background:var(--bg);color:var(--text);
+    line-height:1.75;-webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(900px 520px at 78% -8%, rgba(74,158,255,.20), transparent 62%),
+      radial-gradient(760px 460px at 6% 4%, rgba(155,140,255,.14), transparent 60%);
+    background-repeat:no-repeat;overflow-x:clip;
+  }
+  a{color:inherit;text-decoration:none}
+  img{max-width:100%;display:block}
+  .wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+
+  /* ---------- 顶部导航 ---------- */
+  header{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);
+    background:rgba(11,14,20,.72);border-bottom:1px solid var(--line-soft)}
+  .nav{display:flex;align-items:center;gap:26px;height:66px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:.2px}
+  .brand img{width:30px;height:30px;border-radius:8px}
+  .brand span.t{font-size:16px}
+  .brand span.s{font-size:11px;color:var(--muted-2);font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+  nav.links{display:flex;gap:22px;margin-left:auto;font-size:14px;color:var(--muted)}
+  nav.links a{position:relative;padding:6px 0;transition:color .2s}
+  nav.links a:hover{color:var(--text)}
+  nav.links a::after{content:"";position:absolute;left:0;right:100%;bottom:-2px;height:2px;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:right .25s}
+  nav.links a:hover::after{right:0}
+  .nav .cta{font-size:13.5px;padding:9px 16px;border-radius:10px;border:1px solid rgba(74,158,255,.45);
+    color:#cfe6ff;background:rgba(74,158,255,.10);white-space:nowrap;transition:.2s}
+  .nav .cta:hover{background:rgba(74,158,255,.2);border-color:rgba(122,216,255,.7)}
+
+  /* ---------- Hero ---------- */
+  .hero{padding:72px 0 34px}
+  .hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.18fr);gap:46px;align-items:center}
+  .badge{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;color:#bcd4ee;
+    border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:999px;padding:6px 14px}
+  .badge i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  h1{font-size:clamp(30px,3.6vw,50px);line-height:1.18;letter-spacing:-.5px;margin:20px 0 0;font-weight:900}
+  h1 em{font-style:normal;background:linear-gradient(100deg,#7ad8ff,#4a9eff 45%,#9b8cff);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{font-size:16.5px;color:#b9c6d8;margin:18px 0 0;max-width:34em}
+  .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:13px 24px;border-radius:12px;font-size:14.5px;
+    font-weight:600;transition:transform .18s,box-shadow .25s,background .2s,border-color .2s}
+  .btn.primary{background:linear-gradient(100deg,#4a9eff,#6ec8ff);color:#06121f;
+    box-shadow:0 12px 34px -14px rgba(74,158,255,.9)}
+  .btn.primary:hover{transform:translateY(-2px);box-shadow:0 18px 40px -14px rgba(74,158,255,1)}
+  .btn.ghost{border:1px solid var(--line);color:#cfd9e7;background:rgba(255,255,255,.03)}
+  .btn.ghost:hover{border-color:rgba(122,216,255,.5);background:rgba(74,158,255,.08);transform:translateY(-2px)}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font-size:13px;color:var(--muted-2)}
+  .hero-meta span{display:inline-flex;align-items:center;gap:7px}
+  .hero-meta span::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent)}
+
+  .shot{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 40px 90px -38px rgba(0,0,0,.95),0 0 0 1px rgba(74,158,255,.14),0 0 120px -34px rgba(74,158,255,.55);
+    background:#0a0d13}
+  .shot img{width:100%;height:auto}
+  .shot::after{content:"";position:absolute;inset:0;pointer-events:none;
+    box-shadow:inset 0 0 90px rgba(0,0,0,.45)}
+  .shot-glow{display:none}
+  .hero-visual{position:relative}
+  .float-tag{position:absolute;font-size:12.5px;color:#dfeaff;background:rgba(12,18,28,.86);
+    border:1px solid rgba(122,216,255,.4);border-radius:999px;padding:7px 13px;backdrop-filter:blur(6px);
+    box-shadow:0 10px 30px -16px rgba(0,0,0,.9)}
+
+  /* ---------- 通用区块 ---------- */
+  section{padding:78px 0}
+  .sec-head{max-width:46em}
+  .eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent-2);font-weight:600}
+  h2{font-size:clamp(23px,2.5vw,34px);line-height:1.32;margin:12px 0 0;font-weight:800;letter-spacing:-.2px}
+  .sec-head p{color:var(--muted);margin:14px 0 0;font-size:15.5px}
+  .hr{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin:0}
+
+  /* ---------- 卡片 ---------- */
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
+  .card{position:relative;padding:24px 22px 22px;border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+    border:1px solid var(--line);transition:transform .22s,border-color .22s,background .22s}
+  .card:hover{transform:translateY(-3px);border-color:rgba(122,216,255,.42);
+    background:linear-gradient(180deg,rgba(74,158,255,.12),rgba(255,255,255,.02))}
+  .card h3{font-size:16.5px;margin:0 0 10px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .card ul{margin:0;padding-left:0;list-style:none;font-size:14px;color:#b6c3d6}
+  .card li{position:relative;padding-left:15px;margin:5px 0}
+  .card li::before{content:"";position:absolute;left:0;top:.72em;width:5px;height:5px;border-radius:1.5px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+  .ico{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;
+    background:rgba(74,158,255,.14);border:1px solid rgba(122,216,255,.28);color:#9fd3ff}
+  .ico svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;
+    stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- 大图区 ---------- */
+  .feature-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px;align-items:center}
+  .feature-split.rev>.txt{order:2}
+  .bullets{margin:26px 0 0;padding:0;list-style:none}
+  .bullets li{position:relative;padding-left:26px;margin:12px 0;font-size:14.8px;color:#c3cede}
+  .bullets li b{color:#fff;font-weight:600}
+  .bullets li::before{content:"";position:absolute;left:4px;top:.62em;width:8px;height:8px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#9fd8ff,#4a9eff);box-shadow:0 0 12px rgba(74,158,255,.65)}
+  .caption{margin-top:14px;font-size:12.5px;color:var(--muted-2);text-align:center}
+  p a{color:#8fd4ff;text-decoration:none;border-bottom:1px solid rgba(143,212,255,.4)}
+  p a:hover{border-bottom-color:#8fd4ff}
+  .dl-note{display:block;margin-top:10px;font-size:12.5px;color:var(--muted-2)}
+
+  .perf-band{position:relative;padding:0;overflow:hidden;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
+  .perf-band .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;opacity:.72}
+  .perf-band .veil{position:absolute;inset:0;
+    background:linear-gradient(90deg,rgba(8,11,17,.96) 0%,rgba(8,11,17,.86) 38%,rgba(8,11,17,.35) 70%,rgba(8,11,17,.5) 100%)}
+  .perf-band .inner{position:relative;padding-top:88px;padding-bottom:88px}
+  .perf-band h2{max-width:16em}
+  .perf-band .bullets li{color:#cbd7e8}
+
+  /* ---------- 表格 ---------- */
+  .table-wrap{margin-top:34px;border:1px solid var(--line);border-radius:var(--radius);overflow-x:auto;
+    background:rgba(255,255,255,.022)}
+  table{width:100%;border-collapse:collapse;font-size:14.2px}
+  th,td{padding:14px 18px;text-align:left;border-bottom:1px solid var(--line-soft);vertical-align:top}
+  thead th{background:rgba(74,158,255,.09);font-weight:600;color:#dcebff;font-size:13.5px;letter-spacing:.02em}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:rgba(255,255,255,.02)}
+  td.yes{color:#8ff0c6}
+  td.no{color:#8494a9}
+  .tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);
+    color:var(--muted);margin-left:6px;vertical-align:1px}
+
+  /* ---------- CTA ---------- */
+  .cta-box{margin:0;padding:52px 40px;border-radius:24px;text-align:center;position:relative;overflow:hidden;
+    border:1px solid rgba(122,216,255,.28);
+    background:radial-gradient(600px 240px at 50% 0%,rgba(74,158,255,.28),transparent 70%),
+               linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015))}
+  .cta-box h2{margin:0 auto;max-width:20em}
+  .cta-box p{color:#b9c6d8;margin:16px auto 0;max-width:40em;font-size:15px}
+  .cta-box .btns{justify-content:center}
+
+  footer{padding:44px 0 60px;color:var(--muted-2);font-size:13px}
+  footer .row{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;
+    border-top:1px solid var(--line-soft);padding-top:26px}
+
+  /* ---------- 动效 ---------- */
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    .btn:hover,.card:hover{transform:none}
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:1020px){
+    .hero-grid{grid-template-columns:1fr;gap:34px}
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .feature-split{grid-template-columns:1fr;gap:30px}
+    .feature-split.rev>.txt{order:0}
+    nav.links{display:none}
+  }
+  @media (max-width:680px){
+    .nav{gap:14px}
+    .cards{grid-template-columns:1fr}
+    section{padding:56px 0}
+    .hero{padding:44px 0 20px}
+    .cta-box{padding:38px 22px}
+    th,td{padding:11px 12px;font-size:13.4px}
+    .hero-visual .float-tag{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= 导航 ================= -->
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top">
+      <img src="assets/logo.png" alt="MIDI Piano Studio 图标">
+      <span>
+        <span class="t">MIDI Piano Studio</span><br>
+        <span class="s">piano roll editor</span>
+      </span>
+    </a>
+    <nav class="links">
+      <a href="#editor">编辑器</a>
+      <a href="#features">功能</a>
+      <a href="#perform">演奏模式</a>
+      <a href="#formats">格式</a>
+      <a href="#compare">版本对比</a>
+    </nav>
+    <a class="cta" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NAkKb62lXou6rexFZXpcu7nAnCj" download="MIDI-Piano-Studio-Free-1.0.0.zip">下载免费版</a>
+  </div>
+</header>
+
+<!-- ================= Hero ================= -->
+<main id="top">
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="badge"><i></i>Windows 10 / 11 · 单文件免安装 · 全程离线</div>
+      <h1>把一首歌<em>拆成音符</em>，<br>再让它从指尖流出来</h1>
+      <p class="lead">
+        MIDI Piano Studio 是一款为扒谱和编谱而做的钢琴卷帘 MIDI 编辑器：
+        导入 MIDI、对着 MP3 找音、十色调色板标记段落、边听边录，
+        最后一键全屏演奏。整个软件只有一个 exe，不联网、不注册账号。
+      </p>
+      <div class="btns">
+        <a class="btn primary" href="https://ifdian.net/a/ziyezyk" target="_blank" rel="noopener">
+          去爱发电获取 Pro 版
+        </a>
+        <a class="btn ghost" href="#compare">先看免费版能做什么</a>
+      </div>
+      <div class="hero-meta">
+        <span>全音域 A0–C8</span>
+        <span>10 色音符</span>
+        <span>MP3 参考音轨</span>
+        <span>88 键绑定</span>
+        <span>MIDI / 简谱导出</span>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="shot-glow"></div>
+      <div class="shot">
+        <img src="assets/editor.jpg" alt="MIDI Piano Studio 编辑器界面：钢琴卷帘、走带条、屏幕钢琴，音符按乐句分成粉、黄、绿、橙、青、紫、棕、银、蓝等多种颜色">
+      </div>
+      <div class="float-tag" style="left:-14px;top:16%">播放中 · 琴键同步高亮</div>
+      <div class="float-tag" style="right:-10px;bottom:14%">10 色调色板 · 按乐句分段</div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="hr"></div></div>
+
+<!-- ================= 编辑器概览 ================= -->
+<section id="editor">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Editor</div>
+      <h2>一面卷帘，看清整首曲子</h2>
+      <p>
+        左侧是音名列，右侧是时间轴，底部是 88 键屏幕钢琴。
+        音符画上去就像在纸上落笔，拖一拖就改了时值和音高，播放时播放头、琴键、状态栏一起走。
+      </p>
+    </div>
+
+    <div class="reveal" style="margin-top:34px">
+      <div class="shot">
+        <img src="assets/bars.png" alt="工具栏与走带条：新窗口、打开、保存、撤销重做、复制粘贴、导入导出、演奏模式，以及 BPM、拍号、网格、吸附、量化、循环、节拍器、录制、延音与十色调色板">
+      </div>
+      <div class="caption">工具栏 · 走带条 · 十色调色板（真实程序截图）</div>
+    </div>
+
+    <div class="cards">
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 19V5h10l6 6v8z"/><path d="M14 5v6h6"/></svg></span>鼠标即编辑</h3>
+        <ul>
+          <li>空白处横向拖动 = 画音符，拖多远就多长</li>
+          <li>拖本体改时间与音高，拖右端 5px 改时值</li>
+          <li>中键点音符直接删，中键拖空白全向平移</li>
+          <li>框选到边缘自动滚动，Shift 加速</li>
+        </ul>
+      </div>
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 16c3-8 13-8 16 0"/><circle cx="12" cy="19" r="1.6"/></svg></span>音色与力度</h3>
+        <ul>
+          <li>内置钢琴音色（GM Program 0），开箱即响</li>
+          <li>力度 1–127：同色音符越亮越强</li>
+          <li>右侧竖条一拖就改，选中多个一起改</li>
+          <li>颜色 + 力度一起随 .mps 保存</li>
+        </ul>
+      </div>
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M5 8h14"/><path d="M5 16h14"/></svg></span>十色标记</h3>
+        <ul>
+          <li>蓝 青 绿 黄 橙 红 粉 紫 棕 银，十种色块</li>
+          <li>没选中时选色 = 之后的音符用这个颜色</li>
+          <li>选中音符再点色块 = 整批改色，可撤销</li>
+          <li>复制粘贴会连颜色和文字标签一起带走</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="hr"></div></div>
+
+<!-- ================= 功能总览 ================= -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Features</div>
+      <h2>该有的都在，且都在一个窗口里</h2>
+      <p>从「找音」到「出谱」，一条链走完，不用在几个软件之间倒文件。</p>
+    </div>
+
+    <div class="cards">
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 12h4l3-7 3 14 3-7h2"/></svg></span>MP3 参考音轨</h3>
+        <ul>
+          <li>波形条贴在卷帘下方，拖动即可 1 毫秒定位</li>
+          <li>Shift + 拖动改偏移，让音频起点对齐 0 tick</li>
+          <li>「−/+」按钮：1 / 10 / 100 毫秒三档微调</li>
+          <li>可只听 MP3，钢琴与节拍器自动静音</li>
+          <li>偏移、音量随工程保存，重新打开还在</li>
+        </ul>
+      </div>
+
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span>录制与节拍器</h3>
+        <ul>
+          <li>边听节拍边弹，录进当前工程</li>
+          <li>节拍器独立开关，走 MIDI 打击乐通道</li>
+          <li>速度 40–240 BPM，拍号 4/4 · 3/4 · 2/4 · 6/8</li>
+          <li>网格 1/1 到 1/32，吸附与量化一键切换</li>
+        </ul>
+      </div>
+
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16"/><path d="M9 4v16M15 4v16"/></svg></span>循环区间</h3>
+        <ul>
+          <li>在刻度尺上右键拖动，直接划出循环区间</li>
+          <li>开启后播到末尾自动跳回起点，反复抠难点</li>
+          <li>配合 MP3：每圈回到起点会重新对齐音频</li>
+          <li>区间随 .mps 保存，下次打开还在</li>
+        </ul>
+      </div>
+
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></span>多窗口</h3>
+        <ul>
+          <li>「新窗口」再开一个独立工程，互不干扰</li>
+          <li>每个窗口有自己的撤销历史与视图</li>
+          <li>全部窗口关闭才退出程序</li>
+          <li>对照两个版本改谱最省事</li>
+        </ul>
+      </div>
+
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="11" height="14" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h9"/></svg></span>复制粘贴</h3>
+        <ul>
+          <li>Ctrl+C / Ctrl+B / Ctrl+V，跨窗口、跨实例</li>
+          <li>走系统剪贴板，粘到记事本是一份可读清单</li>
+          <li>粘贴对齐当前播放头，保持音符相对关系</li>
+          <li>颜色、力度、文字标签一并带过去</li>
+        </ul>
+      </div>
+
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 4v7"/><rect x="4" y="11" width="16" height="9" rx="2"/></svg></span>键盘弹奏与绑定</h3>
+        <ul>
+          <li>5 种键盘模式：全音域 / 5 个八度 / 3 个八度 / 白键模式</li>
+          <li>88 个音逐个绑电脑按键，最多 57 键</li>
+          <li>屏幕钢琴右键即绑，冲突自动交换</li>
+          <li>快捷键 20 个命令，每命令可挂 2 个组合</li>
+        </ul>
+      </div>
+
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 7h9M4 12h13M4 17h7"/><path d="M17 5l3 3-3 3"/></svg></span>音符文字标签</h3>
+        <ul>
+          <li>双击音符直接打字，回车确定</li>
+          <li>写指法、写段落、写备注都行</li>
+          <li>跟着工程存、跟着复制粘贴走</li>
+          <li>删光文字即恢复干净音符</li>
+        </ul>
+      </div>
+
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 0-3 6"/><path d="M20 5v5h-5"/></svg></span>撤销与自动副本</h3>
+        <ul>
+          <li>Ctrl+Z / Shift+Z 一步一退，拖拽合并为一步</li>
+          <li>每分钟把改动写成 midi-save 里的副本</li>
+          <li>源文件编辑期间保持只读，不怕写坏</li>
+          <li>异常退出也能从副本接着编</li>
+        </ul>
+      </div>
+
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v6c0 4-3.4 7-8 8-4.6-1-8-4-8-8V7z"/><path d="M9 12l2 2 4-4"/></svg></span>离线与隐私</h3>
+        <ul>
+          <li>单文件 exe，双击就跑，不写注册表</li>
+          <li>全程不发网络请求，不上传任何文件</li>
+          <li>授权用本机机器码 + 签名文件，完全离线</li>
+          <li>协议与隐私说明内嵌在程序里，随时可看</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 演奏模式 ================= -->
+<section id="perform" class="perf-band">
+  <img class="bgimg" src="assets/perform.jpg" alt="演奏模式全屏瀑布流：彩色光条自上落下，落到判定线时底部对应的 88 键琴键亮起">
+  <div class="veil"></div>
+  <div class="wrap inner">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Performance</div>
+      <h2>演奏模式：让谱子自己落下来</h2>
+      <p style="color:#c2cfe0">
+        按一下「演奏模式」，编辑区收起来，换成一块全屏瀑布流：
+        音符化成一束束光条从上往下掉，落到底线时对应的琴键亮起、发声。
+      </p>
+      <ul class="bullets">
+        <li><b>全音域 88 键</b>铺满底部，长音贴着键盘缩短，随剩余时值变化</li>
+        <li>光条颜色就是<b>音符自己的颜色</b>，力度越低越暗，一眼看出强弱</li>
+        <li>默认极光青渐变背景，也可以右键导入自己的 <b>PNG 背景</b>，还能设为全局默认</li>
+        <li>空格或单击开始，Esc 或右键退出；<b>退出后播放不中断</b>，窗口位置原样还回</li>
+        <li>工程里开了循环就照常循环，MP3 参考音轨按原偏移、原音量同步播放</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 格式 ================= -->
+<section id="formats">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Files</div>
+      <h2>进得来，也出得去</h2>
+      <p>导入不挑版本，导出不设门槛；.mps 工程与体验版互通，格式向后兼容。</p>
+    </div>
+
+    <div class="cards">
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M4 19h16"/></svg></span>导入</h3>
+        <ul>
+          <li><b>.mid</b>：SMF Format 0 / 1，多轨合并为钢琴单轨</li>
+          <li>PPQ 自动换算，BPM 限制在 40–240，读入速度与拍号</li>
+          <li>超出 A0–C8 的音符删除并提示数量；打击乐轨跳过</li>
+          <li>含低音/高音区时自动切到全音域，避免音符被藏起来</li>
+          <li><b>.mps</b>：工程原样打开，另开窗口不覆盖当前工程</li>
+        </ul>
+      </div>
+
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 19V8"/><path d="M8 12l4-4 4 4"/><path d="M4 5h16"/></svg></span>导出 MIDI</h3>
+        <ul>
+          <li>标准 SMF Format 0，PPQ 480，单轨单通道</li>
+          <li>只导出当前键盘模式内的音符，跳过数量会提示</li>
+          <li>音色固定 GM Program 0（钢琴），到哪儿都是钢琴</li>
+          <li>拿来喂给宿主、打谱软件、音源都行</li>
+        </ul>
+      </div>
+
+      <div class="card reveal">
+        <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h4"/></svg></span>导出简谱</h3>
+        <ul>
+          <li>导出为 .txt，只记按键先后，忽略时值与力度</li>
+          <li>白键 1 2 3 4 5 6 7，黑键 a b c d e</li>
+          <li>八度用括号层级：<span class="muted">&lt;1&gt;</span> 中音、<span class="muted">'1'</span>、<span class="muted">"1"</span>、<span class="muted">(1)</span>、<span class="muted">[1]</span></li>
+          <li>颜色变化时自动另起一行，段落一目了然</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="table-wrap reveal">
+      <table>
+        <thead>
+          <tr><th style="width:26%">格式</th><th style="width:16%">方向</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>.mps</b> 工程</td><td>读写</td><td>音符、颜色、力度、文字、键盘模式、循环区间、MP3 引用与偏移/音量，全部随工程保存</td></tr>
+          <tr><td><b>.mid</b> 音乐</td><td>导入 / 导出</td><td>导入兼容 Format 0 与 1；导出统一 Format 0、PPQ 480、单通道钢琴</td></tr>
+          <tr><td><b>.mp3</b> 参考</td><td>只读引用</td><td>不复制、不修改、不上传原文件；单个文件时长上限 1 小时</td></tr>
+          <tr><td><b>.txt</b> 简谱</td><td>导出</td><td>按键顺序清单一页纸，方便打印或贴进聊天窗口</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="hr"></div></div>
+
+<!-- ================= 版本对比 ================= -->
+<section id="compare">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Compare</div>
+      <h2>免费体验版 vs Pro 完整版</h2>
+      <p>
+        体验版可以完整地画、拖、听、存，只是每个工程最多 100 个音符；
+        需要长曲子、MP3 扒谱、演奏模式和导出功能，就用 Pro 版。
+      </p>
+    </div>
+
+    <div class="table-wrap reveal">
+      <table>
+        <thead>
+          <tr><th style="width:34%">能力</th><th style="width:22%">免费体验版</th><th>Pro 完整版</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>画音符 / 拖动 / 改时值</td><td class="yes">可用</td><td class="yes">可用</td></tr>
+          <tr><td>播放与钢琴音色</td><td class="yes">可用</td><td class="yes">可用</td></tr>
+          <tr><td>撤销 / 重做 / 框选 / 屏幕钢琴</td><td class="yes">可用</td><td class="yes">可用</td></tr>
+          <tr><td>MIDI 导入与导出</td><td class="yes">可用（超 100 音符自动截断）</td><td class="yes">可用，不限数量</td></tr>
+          <tr><td>工程音符上限</td><td class="no">100 个 / 工程</td><td class="yes">不限</td></tr>
+          <tr><td>MP3 参考音轨（扒谱）</td><td class="no">—</td><td class="yes">波形、偏移、音量、只听 MP3</td></tr>
+          <tr><td>演奏模式（全屏瀑布流）</td><td class="no">—</td><td class="yes">含自定义 PNG 背景</td></tr>
+          <tr><td>录制 / 节拍器 / 循环 / 延音</td><td class="no">—</td><td class="yes">全部可用</td></tr>
+          <tr><td>多窗口 / 复制粘贴</td><td class="no">—</td><td class="yes">系统剪贴板互通</td></tr>
+          <tr><td>音符文字、10 色、力度编辑</td><td class="no">—</td><td class="yes">全部可用</td></tr>
+          <tr><td>键盘模式切换 / 88 键绑定 / 快捷键改绑</td><td class="no">—</td><td class="yes">全部可用</td></tr>
+          <tr><td>导出简谱</td><td class="no">—</td><td class="yes">.txt 按键清单</td></tr>
+          <tr><td>自动保存副本（每分钟）</td><td class="no">—</td><td class="yes">midi-save 目录</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted reveal" style="margin-top:16px">
+      体验版里这些功能按钮依然在界面上，点下去只提示「此功能为 Pro 版功能」，不会误改你的工程。
+    </p>
+  </div>
+</section>
+
+<!-- ================= 规格 ================= -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Specs</div>
+      <h2>运行要求与参数</h2>
+    </div>
+    <div class="table-wrap reveal">
+      <table>
+        <tbody>
+          <tr><td style="width:30%"><b>系统</b></td><td>Windows 10 / 11（64 位），单文件绿色版，无需安装与运行库</td></tr>
+          <tr><td><b>音源</b></td><td>调用 Windows 自带 Microsoft GS Wavetable Synth，内置钢琴音色 GM Program 0</td></tr>
+          <tr><td><b>音域</b></td><td>A0–C8 全音域（88 键，52 白键 + 36 黑键），默认 5 个八度 C2–B6</td></tr>
+          <tr><td><b>时间</b></td><td>40–240 BPM；拍号 4/4、3/4、2/4、6/8；网格 1/1–1/32；导出 PPQ 480</td></tr>
+          <tr><td><b>网络</b></td><td>全程离线，不发起任何网络请求</td></tr>
+          <tr><td><b>授权</b></td><td>本机机器码 + license.lic 签名校验，绑定本机，换机需重新签发</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 行动号召 ================= -->
+<section>
+  <div class="wrap">
+    <div class="cta-box reveal">
+      <h2>一个 exe，把扒谱这件事做完</h2>
+      <p>
+        Pro 版通过爱发电（ziyezyk）支持获取：在爱发电支持后，把软件「设置 → 授权」里的 20 位机器码发给我，
+        收到 license.lic 后导入即可解锁全部功能，全程离线、不绑定账号。免费版则是下载 .zip 解压即用，内含 exe 与使用说明。
+      </p>
+      <div class="btns">
+        <a class="btn primary" href="https://ifdian.net/a/ziyezyk" target="_blank" rel="noopener">去爱发电获取 Pro 版</a>
+        <a class="btn ghost" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NAkKb62lXou6rexFZXpcu7nAnCj" download="MIDI-Piano-Studio-Free-1.0.0.zip">下载免费版</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <div>MIDI Piano Studio · 钢琴卷帘 MIDI 编辑器 · Windows</div>
+    <div class="small">页面内截图来自程序真实界面（示例曲目为演示数据）</div>
+  </div>
+</footer>
+
+<script>
+  // 滚动进入时轻微上浮；尊重系统"减少动态效果"设置
+  (function () {
+    var items = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window) ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      items.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    items.forEach(function (el) { io.observe(el); });
+  })();
+
+  // 平滑锚点（旧浏览器兜底）
+  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      var id = a.getAttribute('href');
+      if (id.length < 2) return;
+      var t = document.querySelector(id);
+      if (!t) return;
+      ev.preventDefault();
+      t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+</script>
+</body>
+</html>
