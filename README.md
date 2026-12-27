@@ -8,7 +8,6 @@
 ## 在线预览
 
 - 官网：<https://midi.ziyezyk.uk>
-- 豆包托管版本（备用）：<https://4mu3rvg272yy2.doubao.link/app/app_17mt3vddwma>
 
 ## 相关内容去哪找
 
@@ -25,7 +24,7 @@ index.html          单文件页面（内联 CSS / JS，无外部依赖）
 assets/
   editor.jpg        编辑器主界面（播放中，十色分段）
   perform.jpg       演奏模式瀑布流
-  bars.png          工具栏 / 走带条 / 十色调色板
+  toolbar.png       工具栏 / 走带条 / 十色调色板
   logo.png          应用图标
 ```
 
