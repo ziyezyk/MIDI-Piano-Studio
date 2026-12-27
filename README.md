@@ -7,7 +7,8 @@
 
 ## 在线预览
 
-- 已发布版本：<https://4mu3rvg272yy2.doubao.link/app/app_17mt3vddwma>
+- 官网：<https://midi.ziyezyk.uk>
+- 豆包托管版本（备用）：<https://4mu3rvg272yy2.doubao.link/app/app_17mt3vddwma>
 
 ## 相关内容去哪找
 
